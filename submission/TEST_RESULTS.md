@@ -1,6 +1,6 @@
 # Test Results — OnchainOS Opportunity Router
 
-Updated: 2026-05-21T08:15:39Z
+Updated: 2026-05-21T16:54:21Z
 Mode: safe / quote-only verification plus historical micro-live evidence
 Live trades in this verification run: none
 Transaction broadcast in this verification run: none
@@ -32,10 +32,10 @@ Result: PASS.
 Command:
 
 ```bash
-python3 -m pytest -q
+python3 -m unittest discover -s tests -v
 ```
 
-Result: PASS — `36 passed, 42 subtests passed`.
+Result: PASS — `37 unittest tests passed`.
 
 Covered safety/regression areas:
 
@@ -48,7 +48,8 @@ Covered safety/regression areas:
 - soft-stop confirmation and recovery handling;
 - hard-stop confirmation before sell after the post-review fix;
 - compact operator notification formatting;
-- session report generation.
+- session report generation;
+- live buy amount-source regression: readable wallet delta is authoritative over raw/base-unit execute `toAmount`.
 
 ### 3. Quote-only judge report
 
@@ -92,7 +93,19 @@ Fix applied before this archive:
 - if the quote recovers, the position stays open and logs `hard_stop_recovered`;
 - regression tests were added for both confirmed hard-stop and recovered hard-stop cases.
 
-### 6. Secret/language/package checks
+### 6. Live wallet amount-source regression
+
+A live execution edge case can expose `toAmount` as a raw/base-unit integer while the wallet balance is already readable. The current implementation treats wallet balance delta as authoritative so position sizing stays in human-readable token units.
+
+Current safeguards:
+
+- live buy accounting treats the wallet as authoritative;
+- if `post_buy_balance - pre_buy_balance` is positive, that readable wallet delta is recorded as the position size;
+- execute JSON `toAmount` is only a fallback when wallet delta is unavailable;
+- the bot logs `amount_source` in `position_amount_accounted` for auditability;
+- regression test added: raw execute `toAmount=68273905843` plus readable wallet delta `68263.399354` must record `68263.399354`.
+
+### 7. Secret/language/package checks
 
 - Secret-pattern scan: PASS on the public archive contents.
 - Cyrillic/non-English scan: PASS on the public archive contents.

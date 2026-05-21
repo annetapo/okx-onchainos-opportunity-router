@@ -112,7 +112,7 @@ LIVE100_CAPS = {
     "min_usdc_reserve": 130.0,
     "min_sol_reserve": DEFAULT_MIN_SOL_RESERVE,
     "sol_entry_buffer": DEFAULT_SOL_ENTRY_BUFFER,
-    "min_score": 60.0,
+    "min_score": 55.0,
     "max_buy_price_impact": 4.0,
     "max_roundtrip_loss_pct": -3.0,
     "max_auto_slippage": 2.5,
@@ -245,7 +245,7 @@ PROFILE_DEFAULTS: dict[str, dict[str, Any]] = {
         "min_usdc_reserve": 130.0,
         "min_sol_reserve": DEFAULT_MIN_SOL_RESERVE,
         "sol_entry_buffer": DEFAULT_SOL_ENTRY_BUFFER,
-        "min_score": 60.0,
+        "min_score": 55.0,
         "max_buy_price_impact": 4.0,
         "max_roundtrip_loss_pct": -3.0,
         "max_auto_slippage": 2.5,
@@ -1451,9 +1451,12 @@ class Bot:
 
             token_amount = fnum(q.get("to_amount"))
             if self.live:
-                # Prefer the actual swap output amount. If unavailable, use the
-                # wallet balance delta so pre-existing token holdings are not
-                # accidentally counted as this new position.
+                # Wallet state is authoritative. In practice OKX execute JSON can
+                # expose `toAmount` as a raw base-unit integer, while wallet
+                # balance is readable. Prefer the live wallet delta whenever it
+                # appears; only fall back to execute output when the wallet delta
+                # is still unavailable (for example indexer lag with a known
+                # pre-existing balance).
                 actual_amount = executed_to_amount(result)
                 post_buy_balance = pre_buy_balance
                 wallet_symbol = ""
@@ -1463,13 +1466,16 @@ class Bot:
                     post_buy_balance = bal
                     wallet_symbol = sym
                     delta = max(0.0, bal - pre_buy_balance)
-                    if actual_amount > 0 or delta > 0:
+                    if delta > 0 or actual_amount > 0:
                         break
                 delta_amount = max(0.0, post_buy_balance - pre_buy_balance)
-                if actual_amount > 0:
-                    token_amount = actual_amount
-                elif delta_amount > 0:
+                amount_source = "quote"
+                if delta_amount > 0:
                     token_amount = delta_amount
+                    amount_source = "wallet_delta"
+                elif actual_amount > 0:
+                    token_amount = actual_amount
+                    amount_source = "execute_output"
                 self.log(
                     "position_amount_accounted",
                     symbol=c.symbol,
@@ -1481,6 +1487,7 @@ class Bot:
                     wallet_delta=delta_amount,
                     wallet_symbol=wallet_symbol,
                     recorded_token_amount=token_amount,
+                    amount_source=amount_source,
                 )
             pos = Position(
                 id=f"{int(time.time())}-{c.symbol}",

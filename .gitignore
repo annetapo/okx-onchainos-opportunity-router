@@ -1,0 +1,12 @@
+# Runtime/session data and local caches
+runtime/
+.env
+*.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+paper-trades/
+*.log
+.DS_Store

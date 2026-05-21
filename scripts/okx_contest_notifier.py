@@ -21,11 +21,13 @@ HEARTBEAT_SECONDS = int(os.environ.get("OKX_NOTIFIER_HEARTBEAT_SECONDS", "900"))
 
 IMPORTANT_EVENTS = {
     "bot_start",
+    "session_stopping",
     "candidate_qualified",
     "paper_buy",
     "live_buy",
     "buy_executed",
     "position_opened",
+    "exit_deferred_loss",
     "exit_executed",
     "position_closed",
     "sell_executed",
@@ -36,6 +38,7 @@ IMPORTANT_EVENTS = {
     "error",
     "live_execute_failed",
     "buy_failed_skip_token",
+    "bot_done",
     "final_summary",
 }
 
@@ -186,6 +189,22 @@ def fmt_event(e: dict[str, Any]) -> str:
 
     if ev == "bot_start":
         return f"{prefix}🟢 **Bot started**"
+
+    if ev == "session_stopping":
+        return f"{prefix}⏹ **Bot stopping**\nclose_at_end: `{e.get('close_at_end')}`"
+
+    if ev == "exit_deferred_loss":
+        pnl = e.get("pnl_pct")
+        value = e.get("value_usdc_est")
+        reason = reason_en(e.get("reason"))
+        return (
+            f"{prefix}⚠️ **LEFT OPEN {sym}**\n"
+            f"📍 {reason}\n"
+            f"💵 `{fmt_num(value, 4)} USDC` · `{fmt_num(pnl, 2)}%`"
+        )
+
+    if ev == "bot_done":
+        return f"{prefix}🏁 **Bot done**\nstate: `{e.get('state', '')}`"
 
     msg = e.get("message") or e.get("reason") or e.get("decision") or ""
     lines = [f"{prefix}🔔 **{ev}**", f"🪙 {sym}"]

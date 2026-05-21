@@ -46,6 +46,8 @@ Do not use this Skill for:
 
 When the operator is confused or frustrated about “what the skill is,” “why we are doing this,” whether the bot is ready, or why live trading is losing/mute, do not start with implementation details or defend the current system. Start with the contest map, the current operating mode, and the prototype-vs-product boundary:
 
+Important: this is a reusable trading-agent Skill, not a single contest-date script. Do not refuse to run the scanner, PAPER loop, or explicitly authorized LIVE profiles merely because the current OKX competition is ended or inactive. If no active competition exists, label the run as outside contest / not qualifying for contest rewards, but still run the Skill when the operator explicitly authorizes it and the normal wallet/risk prerequisites pass.
+
 1. Explain the four prize tracks separately: PnL%, realized PnL, Participation, Skill Quality.
 2. Do **not** frame this as a non-trading skill. The contest requirement is a real trading-agent ladder: PAPER trade loop → approved micro-live/live budget → entries/exits/PnL/risk gates/reports. Skill Quality packaging is a bonus/submission wrapper, not a substitute for trading.
 3. Say explicitly whether the current artifact is a demo/prototype or a live trading product. Do not call it “ready” for funds unless Telegram/operator UX, status/PnL visibility, notification path, restart behavior, and post-entry logic have been verified.
